@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>محلولة | Done</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ================= المتغيرات والألوان ================= */
+        :root {
+            --dark-blue: #1a134a; /* أزرق غامق */
+            --orange: #f78b1f; /* برتقالي */
+            --white: #ffffff; /* أبيض بيسك */
+            --bg-light: #f8f9fc;
+            --danger: #dc3545;
+            --shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+            --btn-shadow: 0 4px 10px rgba(247, 139, 31, 0.3), inset 0 -2px 0 rgba(0,0,0,0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Tajawal', sans-serif; }
+        body { background-color: var(--bg-light); color: var(--dark-blue); overflow-x: hidden; }
+        .hidden { display: none !important; }
+
+        /* ================= شاشة البداية (Splash Screen) ================= */
+        #splash-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: radial-gradient(circle, rgba(26,19,74,0.1) 0%, rgba(255,255,255,1) 70%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; transition: opacity 0.8s ease;
+        }
+        .logo-container { text-align: center; }
+        .logo-img { width: 150px; margin-bottom: 20px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1)); }
+        .typing-text { font-size: 2.5rem; font-weight: 800; color: var(--dark-blue); border-left: 3px solid var(--orange); padding-left: 5px; animation: blink 0.7s infinite; }
+        @keyframes blink { 50% { border-color: transparent; } }
+
+        /* ================= الأزرار الهندسية البارزة ================= */
+        .btn {
+            padding: 12px 24px; border: none; border-radius: 12px; font-weight: 700; font-size: 1rem;
+            cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: var(--btn-shadow);
+        }
+        .btn:active { transform: translateY(2px); box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        .btn-orange { background: var(--orange); color: var(--white); }
+        .btn-blue { background: var(--dark-blue); color: var(--white); box-shadow: 0 4px 10px rgba(26, 19, 74, 0.3), inset 0 -2px 0 rgba(0,0,0,0.2); }
+        .btn-outline { background: transparent; border: 2px solid var(--dark-blue); color: var(--dark-blue); box-shadow: none; }
+        .btn-disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; box-shadow: none; }
+
+        /* ================= شاشة تسجيل الدخول ================= */
+        .auth-container { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+        .auth-card { background: var(--white); padding: 40px; border-radius: 24px; box-shadow: var(--shadow); width: 100%; max-width: 400px; text-align: center; }
+        .auth-card h2 { margin-bottom: 20px; color: var(--dark-blue); }
+        .auth-card .btn { width: 100%; margin-bottom: 15px; }
+        .secret-trigger { width: 30px; height: 30px; position: absolute; top: 10px; left: 10px; opacity: 0; cursor: default; } /* زر مخفي للمطور */
+
+        /* ================= الهيكل العام للواجهات ================= */
+        .app-header { background: var(--white); padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+        .app-header h1 { font-size: 1.5rem; color: var(--dark-blue); display: flex; align-items: center; gap: 10px; }
+        .app-header img { width: 40px; }
+        .container { padding: 20px; max-width: 1200px; margin: 0 auto; }
+        
+        /* ================= البطاقات والمنتجات ================= */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; margin-top: 20px; }
+        .card { background: var(--white); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); position: relative; border-bottom: 4px solid var(--orange); transition: transform 0.3s; }
+        .card:hover { transform: translateY(-5px); }
+        .card img { width: 100%; height: 180px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; background: #eee; }
+        .price-wrap { display: flex; justify-content: space-between; background: var(--bg-light); padding: 10px; border-radius: 10px; margin: 15px 0; font-size: 0.9rem; font-weight: bold; }
+        .badge { position: absolute; top: 10px; right: 10px; background: var(--dark-blue); color: var(--white); padding: 5px 10px; border-radius: 8px; font-size: 0.8rem; }
+        .badge.sold-out { background: var(--danger); }
+        
+        /* نماذج الإدخال */
+        .input-group { margin-bottom: 15px; text-align: right; }
+        .input-group label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 0.9rem; }
+        .input-group input, .input-group select { width: 100%; padding: 12px; border: 2px solid #e2e8f0; border-radius: 12px; outline: none; transition: border 0.3s; }
+        .input-group input:focus, .input-group select:focus { border-color: var(--orange); }
+
+        /* ================= أزرار الدعم والذكاء الاصطناعي ================= */
+        .floating-actions { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000; }
+        .fab { width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; cursor: pointer; box-shadow: var(--shadow); font-size: 1.5rem; border: none; transition: transform 0.2s; }
+        .fab:hover { transform: scale(1.1); }
+        .fab-ai { background: var(--dark-blue); }
+        .fab-wa { background: #25D366; }
+
+        /* تبويبات الأقسام */
+        .tabs { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 10px; }
+        .tabs .btn { flex: 1; min-width: 120px; border-radius: 20px; }
+        
+    </style>
+</head>
+<body>
+
+    <div id="splash-screen">
+        <div class="logo-container">
+            <img src="https://ibb.co/m549c0ZG" onerror="this.src='https://cdn-icons-png.flaticon.com/512/1055/1055661.png'" alt="Done Logo" class="logo-img">
+            <div class="typing-text" id="typing-text"></div>
+        </div>
+    </div>
+
+    <div id="auth-view" class="auth-container hidden">
+        <div class="secret-trigger" onclick="checkAdminClick()"></div>
+        <div class="auth-card">
+            <img src="https://cdn-icons-png.flaticon.com/512/1055/1055661.png" width="80" style="margin-bottom: 20px;">
+            <h2>أهلاً بك في محلولة</h2>
+            <p style="margin-bottom: 20px; color: #666;">اختر طريقة الدخول للبدء</p>
+            <button class="btn btn-blue" onclick="login('customer')">تسجيل الدخول كزبون (Google)</button>
+            <button class="btn btn-outline" onclick="login('guest')">الدخول كضيف (تصفح سريع)</button>
+            <hr style="margin: 20px 0; border-top: 1px solid #eee;">
+            <button class="btn btn-orange" onclick="login('merchant')">بوابة التجّار والمطاعم</button>
+        </div>
+    </div>
+
+    <div id="customer-view" class="hidden">
+        <header class="app-header">
+            <h1><img src="https://cdn-icons-png.flaticon.com/512/1055/1055661.png"> محلولة</h1>
+            <button class="btn btn-outline" onclick="logout()" style="padding: 5px 15px;">خروج</button>
+        </header>
+        <main class="container">
+            <div class="tabs">
+                <button class="btn btn-orange">المنتجات الفورية</button>
+                <button class="btn btn-outline">المزارع والشاليهات</button>
+                <button class="btn btn-outline">المطاعم والكافيهات</button>
+            </div>
+            
+            <h3 style="margin: 20px 0;">اكتشف المتاجر</h3>
+            <div id="customer-products" class="grid">
+                </div>
+
+            <h3 style="margin: 30px 0 20px;">طلباتي السابقة</h3>
+            <div id="customer-orders" class="grid"></div>
+        </main>
+    </div>
+
+    <div id="merchant-view" class="hidden">
+        <header class="app-header">
+            <h1>لوحة التاجر</h1>
+            <button class="btn btn-outline" onclick="logout()">خروج</button>
+        </header>
+        <main class="container">
+            <div class="card" style="margin-bottom: 20px;">
+                <h3>إضافة منتج أو خدمة جديدة</h3>
+                <div class="input-group">
+                    <label>اسم المنتج/الخدمة</label>
+                    <input type="text" id="m-name" placeholder="مثال: وجبة برجر، شاليه بمسبح...">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>سعر التوصيل العادي</label>
+                        <input type="number" id="m-price-normal" placeholder="JOD">
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label>سعر التوصيل الفوري</label>
+                        <input type="number" id="m-price-fast" placeholder="JOD">
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label>الكمية المتوفرة (Stock)</label>
+                    <input type="number" id="m-stock" placeholder="العدد المتاح">
+                </div>
+                <button class="btn btn-orange" style="width: 100%;" onclick="addProduct()">نشر المنتج في محلولة</button>
+            </div>
+
+            <h3>الطلبات الواردة لمتجرك</h3>
+            <div id="merchant-orders" class="grid"></div>
+        </main>
+    </div>
+
+    <div id="admin-view" class="hidden">
+        <header class="app-header" style="background: var(--dark-blue); color: white;">
+            <h1 style="color: white;">الكنترول الشامل (المطور)</h1>
+            <button class="btn btn-orange" onclick="logout()">إغلاق الكنترول</button>
+        </header>
+        <main class="container">
+            <div class="grid">
+                <div class="card">
+                    <h3>إدارة المنتجات (صلاحية كاملة)</h3>
+                    <div id="admin-products"></div>
+                </div>
+                <div class="card">
+                    <h3>مراقبة جميع الطلبات</h3>
+                    <div id="admin-orders"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="floating-actions hidden" id="floating-btns">
+        <button class="fab fab-ai" onclick="aiHelp()" title="المساعد الذكي">🤖</button>
+        <a href="https://wa.me/962771965336" target="_blank" class="fab fab-wa" title="الدعم الفني">💬</a>
+    </div>
+
+    <script>
+        /* ================= 1. نظام محاكاة البيانات (قاعدة البيانات المؤقتة) ================= */
+        let products = JSON.parse(localStorage.getItem('done_products')) || [];
+        let orders = JSON.parse(localStorage.getItem('done_orders')) || [];
+        let currentUser = null; // 'customer', 'merchant', 'admin', 'guest'
+
+        // إضافة منتج تجريبي إذا كانت القاعدة فارغة
+        if(products.length === 0) {
+            products.push({ id: 1, name: "وجبة شاورما دبل", priceNormal: 3, priceFast: 4.5, stock: 10, store: "مطعم الأمل" });
+            saveData();
+        }
+
+        function saveData() {
+            localStorage.setItem('done_products', JSON.stringify(products));
+            localStorage.setItem('done_orders', JSON.stringify(orders));
+        }
+
+        /* ================= 2. شاشة البداية (تأثير الكتابة) ================= */
+        const textToType = "محلولة | Done";
+        let typeIndex = 0;
+        function typeWriter() {
+            if (typeIndex < textToType.length) {
+                document.getElementById("typing-text").innerHTML += textToType.charAt(typeIndex);
+                typeIndex++;
+                setTimeout(typeWriter, 100);
+            } else {
+                setTimeout(() => {
+                    document.getElementById("splash-screen").style.opacity = "0";
+                    setTimeout(() => {
+                        document.getElementById("splash-screen").classList.add("hidden");
+                        document.getElementById("auth-view").classList.remove("hidden");
+                    }, 800);
+                }, 1000);
+            }
+        }
+        window.onload = typeWriter;
+
+        /* ================= 3. نظام الدخول السري للمطور ================= */
+        let adminClicks = 0;
+        function checkAdminClick() {
+            adminClicks++;
+            if(adminClicks >= 3) {
+                adminClicks = 0;
+                let user = prompt("اسم مستخدم المطور:");
+                let pass = prompt("كلمة المرور:");
+                if(user === "MAZA" && pass === "admin6682") {
+                    login('admin');
+                } else {
+                    alert("بيانات خاطئة! تم تسجيل المحاولة.");
+                }
+            }
+        }
+
+        /* ================= 4. التنقل وتسجيل الدخول ================= */
+        function login(role) {
+            currentUser = role;
+            document.querySelectorAll('body > div').forEach(div => div.classList.add('hidden'));
+            
+            if(role === 'admin') {
+                document.getElementById('admin-view').classList.remove('hidden');
+                renderAdmin();
+            } else if(role === 'merchant') {
+                document.getElementById('merchant-view').classList.remove('hidden');
+                renderMerchant();
+            } else {
+                document.getElementById('customer-view').classList.remove('hidden');
+                document.getElementById('floating-btns').classList.remove('hidden');
+                renderCustomer();
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            document.querySelectorAll('body > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById('auth-view').classList.remove('hidden');
+        }
+
+        /* ================= 5. منطق واجهة الزبون ================= */
+        function renderCustomer() {
+            const prodContainer = document.getElementById('customer-products');
+            prodContainer.innerHTML = '';
+            
+            products.forEach(p => {
+                let isSoldOut = p.stock <= 0;
+                let html = `
+                    <div class="card">
+                        <div class="badge ${isSoldOut ? 'sold-out' : ''}">${isSoldOut ? 'Sold Out' : 'متوفر: ' + p.stock}</div>
+                        <h3 style="margin-top:15px; color: var(--dark-blue);">${p.name}</h3>
+                        <p style="font-size: 0.8rem; color: #666;">التاجر: ${p.store}</p>
+                        
+                        <div class="price-wrap">
+                            <span>عادي: ${p.priceNormal} د.أ</span>
+                            <span style="color: var(--orange);">فوري: ${p.priceFast} د.أ</span>
+                        </div>
+                        
+                        ${!isSoldOut ? `
+                        <div class="input-group">
+                            <select id="type-${p.id}">
+                                <option value="normal">توصيل عادي (${p.priceNormal} د.أ)</option>
+                                <option value="fast">توصيل فوري (${p.priceFast} د.أ)</option>
+                            </select>
+                        </div>
+                        <div style="display:flex; gap:10px;">
+                            <button class="btn btn-blue" style="flex:1;" onclick="buyProduct(${p.id})">طلب الآن</button>
+                            <button class="btn btn-outline" title="تواصل مع التاجر" onclick="window.open('https://wa.me/962771965336?text=مرحبا، استفسار بخصوص ${p.name}')">💬</button>
+                        </div>
+                        ` : `<button class="btn btn-disabled" style="width:100%;" disabled>انتهت الكمية</button>`}
+                    </div>
+                `;
+                prodContainer.innerHTML += html;
+            });
+
+            // رسم طلبات الزبون
+            const ordContainer = document.getElementById('customer-orders');
+            ordContainer.innerHTML = '';
+            let myOrders = orders.filter(o => o.by === 'customer_1'); // افتراض أن المعرف customer_1
+            myOrders.forEach(o => {
+                ordContainer.innerHTML += `
+                    <div class="card" style="padding:10px;">
+                        <strong>طلب #${o.id}</strong> - ${o.productName}
+                        <br><span style="color: green; font-size: 0.9rem;">النوع: ${o.type === 'fast' ? 'فوري' : 'عادي'}</span>
+                        <br><a href="https://wa.me/962771965336?text=مراجعة الطلب رقم ${o.id}" target="_blank" style="font-size: 0.8rem; color: var(--orange);">الدعم الفني للطلب</a>
+                    </div>
+                `;
+            });
+        }
+
+        function buyProduct(id) {
+            if(currentUser === 'guest') {
+                alert("يرجى تسجيل الدخول كزبون لتتمكن من الطلب وتتبع طلباتك!"); return;
+            }
+            let prod = products.find(p => p.id === id);
+            let type = document.getElementById(`type-${id}`).value;
+            
+            if(prod.stock > 0) {
+                prod.stock -= 1; // تقليل الكمية
+                let order = { id: Math.floor(Math.random()*10000), productId: id, productName: prod.name, type: type, store: prod.store, by: 'customer_1' };
+                orders.push(order);
+                saveData();
+                alert(`تم تأكيد الطلب بنجاح! رقم الطلب: #${order.id}\nتم إرسال الطلب للتاجر والمطور.`);
+                renderCustomer(); // تحديث الواجهة لتظهر الكمية الجديدة
+            }
+        }
+
+        /* ================= 6. منطق واجهة التاجر ================= */
+        function renderMerchant() {
+            const ordContainer = document.getElementById('merchant-orders');
+            ordContainer.innerHTML = '';
+            orders.forEach(o => {
+                ordContainer.innerHTML += `
+                    <div style="background: var(--bg-light); padding: 15px; border-radius: 10px; margin-bottom: 10px; border-right: 4px solid var(--orange);">
+                        <strong>طلب وارد #${o.id}</strong><br>
+                        المنتج: ${o.productName} | نوع التوصيل: ${o.type === 'fast' ? 'فوري 🚀' : 'عادي 🚚'}<br>
+                        <button class="btn btn-blue" style="margin-top:10px; padding: 5px 10px; font-size: 0.8rem;">تجهيز الطلب</button>
+                    </div>
+                `;
+            });
+        }
+
+        function addProduct() {
+            let name = document.getElementById('m-name').value;
+            let normal = document.getElementById('m-price-normal').value;
+            let fast = document.getElementById('m-price-fast').value;
+            let stock = document.getElementById('m-stock').value;
+
+            if(name && normal && fast && stock) {
+                products.push({ id: Date.now(), name: name, priceNormal: normal, priceFast: fast, stock: parseInt(stock), store: "متجري" });
+                saveData();
+                alert("تم إضافة المنتج بنجاح! سيظهر الآن للمستخدمين.");
+                document.getElementById('m-name').value = ''; // تفريغ
+            } else {
+                alert("يرجى تعبئة جميع الحقول.");
+            }
+        }
+
+        /* ================= 7. المساعد الذكي ================= */
+        function aiHelp() {
+            if(currentUser === 'merchant') {
+                alert("🤖 المساعد الذكي للتاجر:\nأهلاً بك! من هنا يمكنك إضافة منتجاتك، تذكر دائماً تحديث (الكمية Stock) لأنه إذا وصلت لصفر سيظهر للمستخدم أن المنتج (Sold Out) ولن يتمكن من طلبه لحمايتك.");
+            } else {
+                alert("🤖 المساعد الذكي للمستخدم:\nأهلاً بك في محلولة! يمكنك تصفح المتاجر، واختيار نوع التوصيل (فوري أسرع ولكن بسعر مختلف، أ
